@@ -17,7 +17,7 @@ const k = (id: string, label: string, col: number, row: number, w?: number, gap?
   gap,
 })
 
-export const F75_ROWS: KeyDef[][] = [
+const STANDARD_ROWS: KeyDef[][] = [
   [
     k('esc', 'Esc', 0, 0),
     k('f1', 'F1', 2, 0, 1, 0.25),
@@ -113,7 +113,52 @@ export const F75_ROWS: KeyDef[][] = [
   ],
 ]
 
-export const F75_KEYS: KeyDef[] = F75_ROWS.flat()
+/** AULA x Epomaker F75 (Fn · Ctrl, no right Alt). LED columns measured on a 258a:010c board. */
+const EPOMAKER_LED_COLUMNS: Record<string, number> = {
+  delete: 14,
+  end: 14,
+  pgup: 14,
+  pgdn: 14,
+  rshift: 11,
+  up: 13,
+}
+
+const EPOMAKER_BOTTOM_ROW: KeyDef[] = [
+  k('lctrl', 'Ctrl', 0, 5, 1.25),
+  k('lwin', '⌘', 1, 5, 1.25),
+  k('lalt', 'Alt', 2, 5, 1.25),
+  k('space', '', 5, 5, 6.25),
+  k('fn', 'Fn', 8, 5, 1.5),
+  k('rctrl', 'Ctrl', 9, 5, 1.5),
+  k('left', '←', 12, 5, 1, 0.25),
+  k('down', '↓', 13, 5),
+  k('right', '→', 14, 5),
+]
+
+const EPOMAKER_ROWS: KeyDef[][] = [
+  ...STANDARD_ROWS.slice(0, 5).map((row) =>
+    row.map((key) => {
+      const column = EPOMAKER_LED_COLUMNS[key.id]
+      return column === undefined ? key : { ...key, led: column * 6 + (key.led % 6) }
+    }),
+  ),
+  EPOMAKER_BOTTOM_ROW,
+]
+
+export const LAYOUT_VARIANTS = ['standard', 'epomaker'] as const
+export type LayoutVariant = (typeof LAYOUT_VARIANTS)[number]
+export const DEFAULT_LAYOUT_VARIANT: LayoutVariant = 'standard'
+
+export const isLayoutVariant = (value: unknown): value is LayoutVariant =>
+  LAYOUT_VARIANTS.includes(value as LayoutVariant)
+
+const ROWS_BY_VARIANT: Record<LayoutVariant, KeyDef[][]> = {
+  standard: STANDARD_ROWS,
+  epomaker: EPOMAKER_ROWS,
+}
+
+export const layoutRows = (variant: LayoutVariant): KeyDef[][] => ROWS_BY_VARIANT[variant]
+export const layoutKeys = (variant: LayoutVariant): KeyDef[] => ROWS_BY_VARIANT[variant].flat()
 
 /** Keys that F75 variants put in the right-hand column, rows 1–4 (top to bottom). */
 export const RIGHT_COLUMN_KEYS = {
@@ -138,18 +183,35 @@ export const RIGHT_COLUMN_PRESETS: { name: string; order: RightColumn }[] = [
 
 export const DEFAULT_RIGHT_COLUMN: RightColumn = RIGHT_COLUMN_PRESETS[0].order
 
-export const RIGHT_COLUMN_LEDS = [1, 2, 3, 4].map((row) => 15 * 6 + row)
+/** LED slots of the right-hand column, rows 1–4 (top to bottom). */
+export function rightColumnLeds(variant: LayoutVariant): number[] {
+  const rows = layoutRows(variant)
+  return [1, 2, 3, 4].map((row) => rows[row][rows[row].length - 1].led)
+}
 
 /** Relabels the right-hand column; LED positions are fixed, only the legends differ between variants. */
-export function rowsWithRightColumn(order: RightColumn): KeyDef[][] {
-  return F75_ROWS.map((row) =>
+export function rowsWithRightColumn(variant: LayoutVariant, order: RightColumn): KeyDef[][] {
+  const leds = rightColumnLeds(variant)
+  return layoutRows(variant).map((row) =>
     row.map((key) => {
-      const slot = RIGHT_COLUMN_LEDS.indexOf(key.led)
+      const slot = leds.indexOf(key.led)
       if (slot === -1) return key
       const id = order[slot]
       return { ...key, id, label: RIGHT_COLUMN_KEYS[id] }
     }),
   )
+}
+
+/** Moves per-key colours to the same physical keys on another variant. */
+export function remapPerKey<T>(perKey: Record<number, T>, from: LayoutVariant, to: LayoutVariant): Record<number, T> {
+  if (from === to) return perKey
+  const target = new Map(layoutKeys(to).map((key) => [key.id, key.led]))
+  const next: Record<number, T> = {}
+  for (const key of layoutKeys(from)) {
+    const led = target.get(key.id)
+    if (led !== undefined && perKey[key.led] !== undefined) next[led] = perKey[key.led]
+  }
+  return next
 }
 
 export const LED_SLOTS = 126

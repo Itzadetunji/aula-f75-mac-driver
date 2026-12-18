@@ -1,4 +1,4 @@
-import { F75_KEYS, LED_SLOTS } from './layout'
+import { LED_SLOTS, type KeyDef } from './layout'
 import { renderMusic, type MusicMeter } from './music'
 import type { LightingState, RGB } from './types'
 
@@ -18,8 +18,8 @@ const scale = ([r, g, b]: RGB, factor: number): RGB => [
   Math.round(b * factor),
 ]
 
-/** Normalised horizontal position (0–1) per LED, used by the wave effect. */
-const ledX = new Map<number, number>(F75_KEYS.map((key) => [key.led, Math.floor(key.led / 6) / 15]))
+/** Normalised horizontal position (0–1) of an LED slot, used by the wave effect. */
+const ledX = (led: number) => Math.floor(led / 6) / 15
 
 /** Whether the effect needs to be re-rendered every tick. */
 export const isAnimated = (state: LightingState) =>
@@ -29,37 +29,37 @@ export const isAnimated = (state: LightingState) =>
  * Render one frame of colours (one entry per LED slot) at time `t` in seconds.
  * `meter` carries the eased audio levels for the music effect.
  */
-export function renderFrame(state: LightingState, t: number, meter?: MusicMeter): RGB[] {
+export function renderFrame(state: LightingState, keys: KeyDef[], t: number, meter?: MusicMeter): RGB[] {
   const brightness = state.brightness / 100
   const rate = 0.1 + (state.speed / 100) * 1.9
   const frame: RGB[] = Array.from({ length: LED_SLOTS }, () => [0, 0, 0])
 
   switch (state.effect) {
     case 'static':
-      for (const key of F75_KEYS) frame[key.led] = scale(state.color, brightness)
+      for (const key of keys) frame[key.led] = scale(state.color, brightness)
       break
     case 'breathing': {
       const level = (Math.sin(t * rate * Math.PI) + 1) / 2
-      for (const key of F75_KEYS) frame[key.led] = scale(state.color, brightness * level)
+      for (const key of keys) frame[key.led] = scale(state.color, brightness * level)
       break
     }
     case 'spectrum': {
       const color = hsvToRgb((t * rate * 60) % 360, 1, brightness)
-      for (const key of F75_KEYS) frame[key.led] = color
+      for (const key of keys) frame[key.led] = color
       break
     }
     case 'wave':
-      for (const key of F75_KEYS) {
-        const hue = ((ledX.get(key.led) ?? 0) * 360 - t * rate * 120) % 360
+      for (const key of keys) {
+        const hue = (ledX(key.led) * 360 - t * rate * 120) % 360
         frame[key.led] = hsvToRgb((hue + 360) % 360, 1, brightness)
       }
       break
     case 'music':
       // Speed acts as sensitivity.
-      if (meter) renderMusic(frame, state.musicStyle, t, meter, brightness, 0.5 + state.speed / 100)
+      if (meter) renderMusic(frame, keys, state.musicStyle, t, meter, brightness, 0.5 + state.speed / 100)
       break
     case 'custom':
-      for (const key of F75_KEYS) frame[key.led] = scale(state.perKey[key.led] ?? [0, 0, 0], brightness)
+      for (const key of keys) frame[key.led] = scale(state.perKey[key.led] ?? [0, 0, 0], brightness)
       break
     case 'off':
     case 'hardware':

@@ -1,4 +1,4 @@
-import { F75_KEYS } from './layout'
+import type { KeyDef } from './layout'
 import type { MusicStyle, RGB } from './types'
 
 /** LED grid: 16 columns (LEDs are 6 * column + row), 6 rows with row 0 at the top. */
@@ -48,12 +48,20 @@ export class MusicMeter {
 }
 
 /** Paint the music effect into `frame`. `gain` is the sensitivity multiplier. */
-export function renderMusic(frame: RGB[], style: MusicStyle, t: number, meter: MusicMeter, brightness: number, gain: number) {
+export function renderMusic(
+  frame: RGB[],
+  keys: KeyDef[],
+  style: MusicStyle,
+  t: number,
+  meter: MusicMeter,
+  brightness: number,
+  gain: number,
+) {
   // Horizontal: each row shows the loudest of its group of bands.
   const rowLevel = (fromBottom: number) =>
     clamp(Math.max(...meter.levels.slice(Math.floor((fromBottom * COLUMNS) / ROWS), Math.floor(((fromBottom + 1) * COLUMNS) / ROWS))) * gain)
 
-  for (const key of F75_KEYS) {
+  for (const key of keys) {
     const column = Math.floor(key.led / ROWS)
     const fromBottom = ROWS - 1 - (key.led % ROWS)
     let color: RGB = [0, 0, 0]

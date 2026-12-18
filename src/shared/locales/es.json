@@ -221,6 +221,11 @@
       "ledMap": "Comprobación del mapa de LED",
       "rightSide": "Teclas del lado derecho"
     },
+    "variant": {
+      "label": "Keyboard model",
+      "standard": "AULA F75 (Alt · Fn · Ctrl)",
+      "epomaker": "AULA x Epomaker F75 (Fn · Ctrl)"
+    },
     "ledMap": {
       "title": "Comprobación del mapa de LED",
       "byKey": "Por tecla",

@@ -5,7 +5,7 @@ import { HelperClient } from './helper'
 import { isAnimated, MusicMeter, MUSIC_STYLES, renderFrame } from '@shared/effects'
 import { isLanguage, translate } from '@shared/i18n'
 import { DEBOUNCE_OFFSET, SLEEP_OFFSET } from '@shared/keyboard-settings'
-import { LED_SLOTS } from '@shared/layout'
+import { isLayoutVariant, layoutKeys, LED_SLOTS, remapPerKey } from '@shared/layout'
 import {
   DEFAULT_LIGHTING,
   DEFAULT_PREFERENCES,
@@ -51,6 +51,7 @@ function loadPreferences(): Preferences {
   if (prefs.closeAction !== 'quit') prefs.closeAction = 'menubar'
   if (typeof prefs.running !== 'boolean') prefs.running = true
   if (typeof prefs.keepAwakeForMusic !== 'boolean') prefs.keepAwakeForMusic = true
+  if (!isLayoutVariant(prefs.layoutVariant)) prefs.layoutVariant = DEFAULT_PREFERENCES.layoutVariant
   return prefs
 }
 
@@ -186,7 +187,7 @@ function applyLighting() {
   const tick = () => {
     const t = (Date.now() - startedAt) / 1000
     musicMeter.update(audioBands, t)
-    void sendFrame(renderFrame(lighting, t, musicMeter))
+    void sendFrame(renderFrame(lighting, layoutKeys(preferences.layoutVariant), t, musicMeter))
   }
   tick()
   // Faster than ~21 FPS starves the keyboard's key scanning (dropped/doubled keypresses);
@@ -370,8 +371,16 @@ function registerMacros() {
 
 ipcMain.handle('f75:getPreferences', () => preferences)
 ipcMain.handle('f75:setPreferences', (_e, patch: Partial<Preferences>) => {
+  const previousVariant = preferences.layoutVariant
   preferences = { ...preferences, ...patch }
   writeJson(preferencesPath, preferences)
+  if (preferences.layoutVariant !== previousVariant) {
+    // Keep custom colours on the same physical keys.
+    lighting = { ...lighting, perKey: remapPerKey(lighting.perKey, previousVariant, preferences.layoutVariant) }
+    saveLighting(lighting)
+    window?.webContents.send('f75:lighting', lighting)
+    applyLighting()
+  }
   if (patch.running !== undefined) applyLighting()
   if (patch.macros || patch.running !== undefined) registerMacros()
   if (patch.language || patch.running !== undefined) updateMenu()
