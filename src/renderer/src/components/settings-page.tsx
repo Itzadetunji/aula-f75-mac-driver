@@ -74,6 +74,8 @@ function DeviceCard({ status }: { status: DeviceStatus | null }) {
 function AppCard() {
   const { t } = useTranslation()
   const { preferences, updatePreferences } = usePreferences()
+  const [openAtLogin, setOpenAtLogin] = useState(false)
+  useEffect(() => void window.f75.getOpenAtLogin().then(setOpenAtLogin), [])
   return (
     <Card>
       <CardHeader>
@@ -95,6 +97,17 @@ function AppCard() {
             </SelectContent>
           </Select>
           <p className="text-muted-foreground text-xs">{t('settings.language.description')}</p>
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <Label className="justify-between">
+            {t('settings.app.openAtLogin')}
+            <Switch
+              checked={openAtLogin}
+              onCheckedChange={(enabled) => void window.f75.setOpenAtLogin(enabled).then(setOpenAtLogin)}
+            />
+          </Label>
+          <p className="text-muted-foreground text-xs">{t('settings.app.openAtLoginDescription')}</p>
         </div>
 
         <div className="flex flex-col gap-2">

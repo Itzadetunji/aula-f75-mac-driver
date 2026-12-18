@@ -379,6 +379,11 @@ ipcMain.handle('f75:setPreferences', (_e, patch: Partial<Preferences>) => {
   return preferences
 })
 ipcMain.handle('f75:getAppVersion', () => app.getVersion())
+ipcMain.handle('f75:getOpenAtLogin', () => app.getLoginItemSettings().openAtLogin)
+ipcMain.handle('f75:setOpenAtLogin', (_e, enabled: boolean) => {
+  app.setLoginItemSettings({ openAtLogin: enabled })
+  return app.getLoginItemSettings().openAtLogin
+})
 ipcMain.handle('f75:getMacroErrors', () => macroErrors)
 ipcMain.handle('f75:suspendMacros', () => globalShortcut.unregisterAll())
 ipcMain.handle('f75:resumeMacros', () => registerMacros())
@@ -452,7 +457,9 @@ app.whenReady().then(() => {
   const devIcon = join(app.getAppPath(), 'build/icon.png')
   if (!app.isPackaged && existsSync(devIcon)) app.dock?.setIcon(devIcon)
   startHelper()
-  createWindow()
+  // Opened at login: start quietly in the menu bar.
+  if (app.getLoginItemSettings().wasOpenedAtLogin) app.dock?.hide()
+  else createWindow()
   registerMacros()
   app.on('activate', showWindow)
 })

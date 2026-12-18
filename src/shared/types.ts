@@ -95,6 +95,8 @@ export interface F75Api {
   setPreferences(patch: Partial<Preferences>): Promise<Preferences>
   onPreferences(cb: (preferences: Preferences) => void): () => void
   getAppVersion(): Promise<string>
+  getOpenAtLogin(): Promise<boolean>
+  setOpenAtLogin(enabled: boolean): Promise<boolean>
   getMacroErrors(): Promise<MacroErrors>
   onMacroErrors(cb: (errors: MacroErrors) => void): () => void
   /** Temporarily unregisters macro shortcuts so a new one can be recorded. */

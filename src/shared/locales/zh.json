@@ -290,6 +290,8 @@
     },
     "app": {
       "title": "应用",
+      "openAtLogin": "Open at login",
+      "openAtLoginDescription": "Starts in the menu bar.",
       "running": "运行中",
       "runningDescription": "关闭可暂停应用的灯光和宏。重新开启之前，键盘将显示其自身保存的效果。",
       "close": "关闭窗口时",

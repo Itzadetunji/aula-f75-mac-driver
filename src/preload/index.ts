@@ -33,6 +33,8 @@ const api: F75Api = {
     return () => ipcRenderer.removeListener('f75:preferences', listener)
   },
   getAppVersion: () => ipcRenderer.invoke('f75:getAppVersion'),
+  getOpenAtLogin: () => ipcRenderer.invoke('f75:getOpenAtLogin'),
+  setOpenAtLogin: (enabled) => ipcRenderer.invoke('f75:setOpenAtLogin', enabled),
   getMacroErrors: () => ipcRenderer.invoke('f75:getMacroErrors'),
   onMacroErrors: (cb) => {
     const listener = (_e: unknown, errors: MacroErrors) => cb(errors)
