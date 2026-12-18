@@ -4,6 +4,7 @@
     "tabs": {
       "lighting": "Iluminación",
       "macros": "Macros",
+      "knob": "Knob",
       "layout": "Distribución",
       "settings": "Ajustes",
       "lab": "Laboratorio de protocolo"
@@ -216,6 +217,38 @@
     }
   },
 
+  "knob": {
+    "title": "Knob",
+    "modeHint": "Knob only changing lighting? Hold it for 3–5 s to switch it back.",
+    "fKeys": "Also applies to F10–F12.",
+    "blocked": "Another app (such as Karabiner-Elements) is using the knob.",
+    "unsupported": "This key isn't supported.",
+    "reset": "Reset to volume",
+    "slots": {
+      "left": "Turn left",
+      "right": "Turn right",
+      "press": "Press"
+    },
+    "actions": {
+      "volumeDown": "Volume down",
+      "volumeUp": "Volume up",
+      "mute": "Mute",
+      "scrollDown": "Scroll down",
+      "scrollUp": "Scroll up",
+      "prevTab": "Previous tab",
+      "nextTab": "Next tab",
+      "zoomOut": "Zoom out",
+      "zoomIn": "Zoom in",
+      "brightnessDown": "Brightness down",
+      "brightnessUp": "Brightness up",
+      "prevTrack": "Previous track",
+      "nextTrack": "Next track",
+      "playPause": "Play/Pause",
+      "missionControl": "Mission Control",
+      "none": "Do nothing",
+      "shortcut": "Custom shortcut…"
+    }
+  },
   "layout": {
     "tabs": {
       "ledMap": "Comprobación del mapa de LED",

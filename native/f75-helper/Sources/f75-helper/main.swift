@@ -22,6 +22,7 @@ final class Server {
     let keyboard = HIDKeyboard()
     let audio = AudioSpectrum()
     let menu = StatusMenu()
+    let knob = KnobRemapper()
     private var directColors: [[UInt8]]?
     private var lastFrameSent = Date.distantPast
     private var keepalive: Timer?
@@ -49,6 +50,7 @@ final class Server {
         audio.onStarted = { source in
             emit(["event": "audioStarted", "source": source])
         }
+        keyboard.onInput = { [weak self] value in self?.knob.handle(value) }
         menu.onSelect = { id in
             emit(["event": "menu", "id": id])
         }
@@ -115,6 +117,12 @@ final class Server {
         case "setMenu":
             menu.update(params)
             return true
+
+        case "setKnob":
+            // {"bindings": {"left": output, "right": output, "press": output}} or {} to hand the knob back.
+            knob.configure(params["bindings"] as? [String: Any])
+            keyboard.exclusive = knob.isActive
+            return ["seized": keyboard.isSeized]
 
         case "typeText":
             TextTyper.type(params["text"] as? String ?? "", pressEnter: params["pressEnter"] as? Bool ?? false)

@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path'
 import { HelperClient } from './helper'
 import { isAnimated, MusicMeter, MUSIC_STYLES, renderFrame } from '@shared/effects'
 import { isLanguage, translate } from '@shared/i18n'
+import { isDefaultKnob, KNOB_SLOTS, knobOutput, normalizeKnob } from '@shared/knob'
 import { DEBOUNCE_OFFSET, SLEEP_OFFSET } from '@shared/keyboard-settings'
 import { LED_SLOTS } from '@shared/layout'
 import {
@@ -51,6 +52,7 @@ function loadPreferences(): Preferences {
   if (prefs.closeAction !== 'quit') prefs.closeAction = 'menubar'
   if (typeof prefs.running !== 'boolean') prefs.running = true
   if (typeof prefs.keepAwakeForMusic !== 'boolean') prefs.keepAwakeForMusic = true
+  prefs.knob = normalizeKnob(prefs.knob)
   return prefs
 }
 
@@ -81,6 +83,7 @@ let status: DeviceStatus = {
   modelId: null,
   modelName: null,
   error: null,
+  knobBlocked: false,
 }
 
 function publishStatus(patch: Partial<DeviceStatus>) {
@@ -99,6 +102,7 @@ async function refreshDevice() {
     const id = await helper.call<{ modelId: number; modelName: string | null }>('identify')
     publishStatus({ connected: true, info: s.info, modelId: id.modelId, modelName: id.modelName, error: null })
     applyLighting()
+    void applyKnob()
   } catch (err) {
     publishStatus({ error: (err as Error).message })
   }
@@ -223,6 +227,19 @@ helper.on('audioStarted', (msg: { source: 'tap' | 'screen' }) => {
 })
 let yieldTimer: NodeJS.Timeout | null = null
 
+/** Hands the knob mapping to the helper; it seizes the knob only while a custom mapping is active. */
+async function applyKnob() {
+  const active = preferences.running && !isDefaultKnob(preferences.knob)
+  const bindings = active ? Object.fromEntries(KNOB_SLOTS.map((slot) => [slot, knobOutput(preferences.knob[slot])])) : {}
+  try {
+    const { seized } = await helper.call<{ seized: boolean }>('setKnob', { bindings })
+    // Only the cable exposes the knob's interface; over the dongle the knob keeps its default.
+    publishStatus({ knobBlocked: active && status.info?.transport === 'wired' && !seized })
+  } catch {
+    // Helper not running yet; `refreshDevice` applies it once connected.
+  }
+}
+
 /** Stop painting LEDs briefly so on-keyboard Fn feedback (e.g. Fn+B battery) can show. */
 function yieldToKeyboard(seconds = 3.5) {
   if (yieldTimer) clearTimeout(yieldTimer)
@@ -273,6 +290,7 @@ function setRunning(running: boolean) {
   window?.webContents.send('f75:preferences', preferences)
   applyLighting()
   registerMacros()
+  void applyKnob()
   updateMenu()
 }
 
@@ -374,6 +392,7 @@ ipcMain.handle('f75:setPreferences', (_e, patch: Partial<Preferences>) => {
   writeJson(preferencesPath, preferences)
   if (patch.running !== undefined) applyLighting()
   if (patch.macros || patch.running !== undefined) registerMacros()
+  if (patch.knob || patch.running !== undefined) void applyKnob()
   if (patch.language || patch.running !== undefined) updateMenu()
   if (patch.keepAwakeForMusic !== undefined) syncMusicBlocker()
   return preferences

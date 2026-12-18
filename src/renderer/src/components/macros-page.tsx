@@ -9,6 +9,7 @@ import {
   toAccelerator,
   validateShortcut,
   type Macro,
+  type ShortcutParts,
 } from '@shared/macros'
 import type { MacroErrors } from '@shared/types'
 import { Button } from '@/components/ui/button'
@@ -38,7 +39,16 @@ function Keys({ parts, muted }: { parts: string[]; muted?: boolean }) {
   )
 }
 
-function ShortcutRecorder({ value, onChange }: { value: string; onChange: (accelerator: string) => void }) {
+export function ShortcutRecorder({
+  value,
+  onChange,
+  validate = validateShortcut,
+}: {
+  value: string
+  onChange: (accelerator: string) => void
+  /** Returns the translation key of the problem, or null if the shortcut is fine. */
+  validate?: (parts: ShortcutParts) => string | null
+}) {
   const { t } = useTranslation()
   const [recording, setRecording] = useState(false)
   const [held, setHeld] = useState<string[]>([])
@@ -62,7 +72,7 @@ function ShortcutRecorder({ value, onChange }: { value: string; onChange: (accel
       if (!key) return setHeld(modifiersOf(e))
 
       const parts = { command: e.metaKey, control: e.ctrlKey, alt: e.altKey, shift: e.shiftKey, key }
-      const problem = validateShortcut(parts)
+      const problem = validate(parts)
       if (problem) {
         setError(problem)
         return

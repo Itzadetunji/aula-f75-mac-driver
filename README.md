@@ -21,6 +21,7 @@ Youtube Video - [https://youtu.be/Qc0JmPmlfGw](https://youtu.be/Qc0JmPmlfGw)
 - **Saved effects:** read and change the effects stored on the keyboard itself (the ones you cycle with Fn), including brightness, speed and colour. Changes apply straight away.
 - **2.4 GHz dongle support:** live lighting and Music also stream wirelessly through the USB dongle.
 - **Macros:** press a shortcut anywhere on your Mac and the app types text for you. Import and export them as `.json` or `.txt` files.
+- **Knob:** turn it left or right, or press it, to scroll, switch tabs, zoom, control media or send any shortcut instead of changing the volume (USB cable).
 - **Keyboard settings:** sleep timer and debounce, written over the USB cable.
 - **Menu bar:** the app keeps running in the menu bar after you close its window. From there you can pause or resume it and switch lighting modes.
 - **Languages:** English, French, Spanish and Chinese (translations in progress).
@@ -41,7 +42,10 @@ macOS asks for permissions the first time you use certain features:
 | Feature | Permission |
 | --- | --- |
 | Macros | Accessibility (so the app can type for you) |
+| Knob | Accessibility (so the knob can send shortcuts) |
 | Music | System audio recording (no microphone) |
+
+Using Karabiner-Elements? If the app can't connect or the knob mapping doesn't work, turn off **Modify events** for the Gaming Keyboard in Karabiner → Devices.
 
 ## How it works
 
