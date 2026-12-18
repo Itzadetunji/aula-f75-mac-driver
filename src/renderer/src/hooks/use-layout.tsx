@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { rowsWithRightColumn, type KeyDef, type RightColumn } from '@shared/layout'
+import { rightColumnLeds, rowsWithRightColumn, type KeyDef, type LayoutVariant, type RightColumn } from '@shared/layout'
 import type { Language, Preferences } from '@shared/types'
 import i18n from '@/lib/i18n'
 
@@ -8,6 +8,9 @@ interface PreferencesContextValue {
   updatePreferences: (patch: Partial<Preferences>) => void
   rows: KeyDef[][]
   keys: KeyDef[]
+  layoutVariant: LayoutVariant
+  setLayoutVariant: (variant: LayoutVariant) => void
+  rightColumnLeds: number[]
   rightColumn: RightColumn
   setRightColumn: (order: RightColumn) => void
 }
@@ -40,12 +43,15 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       setPreferences((prev) => (prev ? { ...prev, ...patch } : prev))
       void window.f75.setPreferences(patch)
     }
-    const rows = rowsWithRightColumn(preferences.rightColumn)
+    const rows = rowsWithRightColumn(preferences.layoutVariant, preferences.rightColumn)
     return {
       preferences,
       updatePreferences,
       rows,
       keys: rows.flat(),
+      layoutVariant: preferences.layoutVariant,
+      setLayoutVariant: (layoutVariant: LayoutVariant) => updatePreferences({ layoutVariant }),
+      rightColumnLeds: rightColumnLeds(preferences.layoutVariant),
       rightColumn: preferences.rightColumn,
       setRightColumn: (rightColumn: RightColumn) => updatePreferences({ rightColumn }),
     }

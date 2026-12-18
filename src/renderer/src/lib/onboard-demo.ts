@@ -1,5 +1,5 @@
 import { hsvToRgb } from '@shared/effects'
-import { F75_ROWS } from '@shared/layout'
+import type { KeyDef } from '@shared/layout'
 import { MAX_BRIGHTNESS, MULTICOLOR, ONBOARD_COLORS, type EffectSettings } from '@shared/onboard'
 import type { RGB } from '@shared/types'
 
@@ -17,26 +17,42 @@ interface Pos {
   y: number
 }
 
-/** Key centres in key units, measured from the layout's widths and gaps. */
-const POSITIONS: Pos[] = F75_ROWS.flatMap((row, y) => {
-  let cursor = 0
-  return row.map((key) => {
-    cursor += key.gap ?? 0
-    const x = cursor + (key.w ?? 1) / 2
-    cursor += key.w ?? 1
-    return { led: key.led, x, y }
-  })
-})
-const BY_LED = new Map(POSITIONS.map((p) => [p.led, p]))
-const WIDTH = Math.max(...POSITIONS.map((p) => p.x)) + 0.5
-const CX = WIDTH / 2
-const CY = 2.5
+interface Geometry {
+  /** Key centres in key units, measured from the layout's widths and gaps. */
+  positions: Pos[]
+  byLed: Map<number, Pos>
+  width: number
+  /** Boustrophedon path through every key, used by the snake. */
+  snakePath: number[]
+}
 
-/** Boustrophedon path through every key, used by the snake. */
-const SNAKE_PATH = F75_ROWS.flatMap((row, y) => {
-  const leds = row.map((k) => k.led)
-  return y % 2 ? leds.reverse() : leds
-})
+const CY = 2.5
+const geometries = new WeakMap<KeyDef[][], Geometry>()
+
+function geometryFor(rows: KeyDef[][]): Geometry {
+  const cached = geometries.get(rows)
+  if (cached) return cached
+  const positions = rows.flatMap((row, y) => {
+    let cursor = 0
+    return row.map((key) => {
+      cursor += key.gap ?? 0
+      const x = cursor + (key.w ?? 1) / 2
+      cursor += key.w ?? 1
+      return { led: key.led, x, y }
+    })
+  })
+  const geometry: Geometry = {
+    positions,
+    byLed: new Map(positions.map((p) => [p.led, p])),
+    width: Math.max(...positions.map((p) => p.x)) + 0.5,
+    snakePath: rows.flatMap((row, y) => {
+      const leds = row.map((k) => k.led)
+      return y % 2 ? leds.reverse() : leds
+    }),
+  }
+  geometries.set(rows, geometry)
+  return geometry
+}
 
 /** Rainbow wheel, Colorful waterfall, Blossoming, Rotating storm. */
 const HUE_MOTION = new Set([6, 16, 17, 18])
@@ -56,15 +72,16 @@ interface Sample {
   hue: number
 }
 
-function sample(effectId: number, p: Pos, t: number, rate: number, presses: Press[]): Sample {
-  const dx = p.x - CX
+function sample(geometry: Geometry, effectId: number, p: Pos, t: number, rate: number, presses: Press[]): Sample {
+  const { byLed, width, snakePath } = geometry
+  const dx = p.x - width / 2
   const dy = (p.y - CY) * 1.6
   const angle = (Math.atan2(dy, dx) * 180) / Math.PI
   const dist = Math.hypot(dx, dy)
 
   switch (effectId) {
     case 1:
-      return { level: 1, hue: (p.x / WIDTH) * 300 }
+      return { level: 1, hue: (p.x / width) * 300 }
     case 2: {
       const phase = (t * rate) / 2
       return { level: Math.sin(phase * Math.PI) ** 2, hue: Math.floor(phase) * 60 }
@@ -75,7 +92,7 @@ function sample(effectId: number, p: Pos, t: number, rate: number, presses: Pres
       let level = 0
       let hue = 0
       for (const press of presses) {
-        const origin = BY_LED.get(press.led)
+        const origin = byLed.get(press.led)
         if (!origin || origin.y !== p.y) continue
         const age = t - press.at - Math.abs(p.x - origin.x) / (rate * 10)
         if (age < 0 || age > 1.1) continue
@@ -96,7 +113,7 @@ function sample(effectId: number, p: Pos, t: number, rate: number, presses: Pres
       let level = 0
       let hue = 0
       for (const press of presses) {
-        const origin = BY_LED.get(press.led)
+        const origin = byLed.get(press.led)
         if (!origin) continue
         const age = t - press.at
         const d = Math.hypot(p.x - origin.x, (p.y - origin.y) * 1.6)
@@ -115,17 +132,17 @@ function sample(effectId: number, p: Pos, t: number, rate: number, presses: Pres
         if (press.led !== p.led) continue
         level = Math.min(level, Math.min(1, ((t - press.at) * rate) / 1.5))
       }
-      return { level, hue: (p.x / WIDTH) * 300 }
+      return { level, hue: (p.x / width) * 300 }
     }
     case 10: {
-      const head = (t * rate * 10) % SNAKE_PATH.length
-      const behind = (head - SNAKE_PATH.indexOf(p.led) + SNAKE_PATH.length) % SNAKE_PATH.length
-      return { level: behind < 8 ? 1 - behind / 8 : 0, hue: (head / SNAKE_PATH.length) * 360 }
+      const head = (t * rate * 10) % snakePath.length
+      const behind = (head - snakePath.indexOf(p.led) + snakePath.length) % snakePath.length
+      return { level: behind < 8 ? 1 - behind / 8 : 0, hue: (head / snakePath.length) * 360 }
     }
     case 11:
       return {
-        level: 0.35 + 0.65 * ((Math.sin((p.x / WIDTH) * Math.PI * 4 - t * rate * 3) + 1) / 2),
-        hue: (p.x / WIDTH) * 360 - t * rate * 120,
+        level: 0.35 + 0.65 * ((Math.sin((p.x / width) * Math.PI * 4 - t * rate * 3) + 1) / 2),
+        hue: (p.x / width) * 360 - t * rate * 120,
       }
     case 12: {
       let level = 0
@@ -136,12 +153,12 @@ function sample(effectId: number, p: Pos, t: number, rate: number, presses: Pres
     }
     case 13:
       return {
-        level: (Math.sin((p.x / WIDTH) * Math.PI * 3 - t * rate * 3) + 1) / 2,
-        hue: (p.x / WIDTH) * 360 + t * rate * 30,
+        level: (Math.sin((p.x / width) * Math.PI * 3 - t * rate * 3) + 1) / 2,
+        hue: (p.x / width) * 360 + t * rate * 30,
       }
     case 14: {
-      const bar = triangle(t * rate * 0.35) * WIDTH
-      return { level: Math.max(0, 1 - Math.abs(p.x - bar) / 1.8), hue: (bar / WIDTH) * 360 }
+      const bar = triangle(t * rate * 0.35) * width
+      return { level: Math.max(0, 1 - Math.abs(p.x - bar) / 1.8), hue: (bar / width) * 360 }
     }
     case 15: {
       const blades = wrap(angle + t * rate * 90)
@@ -159,6 +176,7 @@ function sample(effectId: number, p: Pos, t: number, rate: number, presses: Pres
 }
 
 export function renderOnboardDemo(
+  rows: KeyDef[][],
   effectId: number,
   settings: EffectSettings | undefined,
   hasColor: boolean,
@@ -172,8 +190,9 @@ export function renderOnboardDemo(
   const base = ONBOARD_COLORS[settings.color]?.rgb ?? [255, 255, 255]
 
   const frame: RGB[] = []
-  for (const p of POSITIONS) {
-    const { level, hue } = sample(effectId, p, t, rate, presses)
+  const geometry = geometryFor(rows)
+  for (const p of geometry.positions) {
+    const { level, hue } = sample(geometry, effectId, p, t, rate, presses)
     if (level <= 0) continue
     // Effects whose motion is all in the hue would freeze in a single colour, so
     // the hue pattern becomes a brightness pattern instead.

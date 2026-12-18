@@ -1,4 +1,4 @@
-import { DEFAULT_RIGHT_COLUMN, type RightColumn } from './layout'
+import { DEFAULT_LAYOUT_VARIANT, DEFAULT_RIGHT_COLUMN, type LayoutVariant, type RightColumn } from './layout'
 import type { Macro } from './macros'
 
 export type RGB = [number, number, number]
@@ -10,6 +10,8 @@ export type CloseAction = 'menubar' | 'quit'
 
 export interface Preferences {
   onboarded: boolean
+  /** Which F75 variant is connected. */
+  layoutVariant: LayoutVariant
   rightColumn: RightColumn
   macros: Macro[]
   language: Language
@@ -22,6 +24,7 @@ export interface Preferences {
 
 export const DEFAULT_PREFERENCES: Preferences = {
   onboarded: false,
+  layoutVariant: DEFAULT_LAYOUT_VARIANT,
   rightColumn: DEFAULT_RIGHT_COLUMN,
   macros: [],
   language: 'en',

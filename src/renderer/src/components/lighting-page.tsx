@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ComponentType, type MouseEve
 import { Trans, useTranslation } from 'react-i18next'
 import { Cpu, HardDrive, MonitorSmartphone, Music, Paintbrush, Power, Sparkles, Sun, Waves, Wind } from 'lucide-react'
 import { MusicMeter, renderFrame } from '@shared/effects'
-import { F75_KEYS, type KeyDef } from '@shared/layout'
+import type { KeyDef } from '@shared/layout'
 import { decodeOnboard, ONBOARD_EFFECTS, type OnboardConfig } from '@shared/onboard'
 import type { EffectId, RGB } from '@shared/types'
 import { KeyboardView } from '@/components/keyboard-view'
@@ -82,7 +82,7 @@ function LiveLighting({ connected, wireless, tabs }: { connected: boolean; wirel
 
   const isHardware = lighting.effect === 'hardware'
   const [stored, setStored] = useState<OnboardConfig | null>(null)
-  const { preferences } = useLayout()
+  const { preferences, keys } = useLayout()
   useEffect(() => {
     if (!connected || wireless || !isHardware || !preferences.running) return
     window.f75
@@ -100,8 +100,8 @@ function LiveLighting({ connected, wireless, tabs }: { connected: boolean; wirel
   const preview = useMemo(() => {
     if (isHardware) return []
     meter.current.update(bands.current, t)
-    return renderFrame({ ...lighting, brightness: Math.max(lighting.brightness, 35) }, t, meter.current)
-  }, [lighting, t, isHardware])
+    return renderFrame({ ...lighting, brightness: Math.max(lighting.brightness, 35) }, keys, t, meter.current)
+  }, [lighting, keys, t, isHardware])
 
   const isCustom = lighting.effect === 'custom'
   const usesColor = lighting.effect === 'static' || lighting.effect === 'breathing'
@@ -183,12 +183,12 @@ function LiveLighting({ connected, wireless, tabs }: { connected: boolean; wirel
       if (e.key === 'Escape') setSelected(new Set())
       if (e.key === 'a' && e.metaKey) {
         e.preventDefault()
-        setSelected(new Set(F75_KEYS.map((k) => k.led)))
+        setSelected(new Set(keys.map((k) => k.led)))
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [isCustom])
+  }, [isCustom, keys])
 
   return (
     <div className="flex flex-col gap-6">
@@ -206,7 +206,7 @@ function LiveLighting({ connected, wireless, tabs }: { connected: boolean; wirel
             <span className="text-muted-foreground w-28 text-xs tabular-nums">
               {selected.size === 0 ? tr('lighting.selection.none') : tr('lighting.selection.count', { count: selected.size })}
             </span>
-            <Button variant="outline" size="sm" onClick={() => setSelected(new Set(F75_KEYS.map((k) => k.led)))}>
+            <Button variant="outline" size="sm" onClick={() => setSelected(new Set(keys.map((k) => k.led)))}>
               {tr('lighting.selection.selectAll')}
             </Button>
             <Button variant="outline" size="sm" disabled={selected.size === 0} onClick={() => setSelected(new Set())}>
@@ -332,7 +332,7 @@ function LiveLighting({ connected, wireless, tabs }: { connected: boolean; wirel
                 <Button
                   variant="secondary"
                   size="sm"
-                  onClick={() => update({ perKey: Object.fromEntries(F75_KEYS.map((k) => [k.led, brush])) })}
+                  onClick={() => update({ perKey: Object.fromEntries(keys.map((k) => [k.led, brush])) })}
                 >
                   {tr('lighting.fillAll')}
                 </Button>

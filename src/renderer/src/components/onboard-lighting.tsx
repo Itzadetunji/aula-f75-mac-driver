@@ -31,7 +31,7 @@ const now = () => performance.now() / 1000
 /** Animated demo of the selected effect; reactive effects respond to clicks and real key presses. */
 export function useEffectDemo(effect: OnboardEffect | undefined, settings: EffectSettings | undefined) {
   useAnimationTime()
-  const { keys } = useLayout()
+  const { keys, rows } = useLayout()
   const presses = useRef<Press[]>([])
   const reactive = !!effect?.reactive
 
@@ -62,7 +62,7 @@ export function useEffectDemo(effect: OnboardEffect | undefined, settings: Effec
 
   const frame =
     effect && effect.id !== OFF_EFFECT && effect.id !== SELF_DEFINE_EFFECT
-      ? renderOnboardDemo(effect.id, settings, effect.hasColor, now(), presses.current)
+      ? renderOnboardDemo(rows, effect.id, settings, effect.hasColor, now(), presses.current)
       : []
   return { frame, press, reactive }
 }
@@ -80,7 +80,7 @@ export function OnboardLighting({ connected, wireless, tabs }: { connected: bool
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [lighting, updateLighting] = useLighting()
-  const { preferences } = useLayout()
+  const { preferences, keys } = useLayout()
   const running = preferences.running
   const stored = useRef<OnboardConfig | null>(null)
   const writing = useRef(false)
@@ -159,7 +159,7 @@ export function OnboardLighting({ connected, wireless, tabs }: { connected: bool
   const t = now()
   if (music) meter.current.update(bands.current.length > 0 ? bands.current : fakeBands(t), t)
   const frame = music
-    ? renderFrame({ ...lighting, effect: 'music', brightness: Math.max(lighting.brightness, 35) }, t, meter.current)
+    ? renderFrame({ ...lighting, effect: 'music', brightness: Math.max(lighting.brightness, 35) }, keys, t, meter.current)
     : demo.frame
 
   const withSettings = (patch: Partial<EffectSettings>): OnboardConfig | null =>

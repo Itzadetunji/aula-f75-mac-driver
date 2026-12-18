@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { LED_SLOTS, RIGHT_COLUMN_LEDS } from '@shared/layout'
+import { LED_SLOTS } from '@shared/layout'
 import type { RGB } from '@shared/types'
 import { KeyboardView } from '@/components/keyboard-view'
+import { LayoutVariantSelect } from '@/components/layout-variant-select'
 import { RightColumnCard } from '@/components/right-column-card'
 import { useLayout } from '@/hooks/use-layout'
 import { Button } from '@/components/ui/button'
@@ -19,7 +20,7 @@ function LedMapCheck({ connected }: { connected: boolean }) {
   const [index, setIndex] = useState(0)
   const [rawLed, setRawLed] = useState(0)
 
-  const key = F75_KEYS[index]
+  const key = F75_KEYS[Math.min(index, F75_KEYS.length - 1)]
   const led = mode === 'keys' ? key.led : rawLed
   const mappedKey = F75_KEYS.find((k) => k.led === rawLed)
 
@@ -95,12 +96,18 @@ function LedMapCheck({ connected }: { connected: boolean }) {
 }
 
 function RightSideKeys() {
+  const { rightColumnLeds } = useLayout()
   const colors: RGB[] = Array.from({ length: LED_SLOTS }, () => [40, 40, 48])
-  for (const led of RIGHT_COLUMN_LEDS) colors[led] = [0, 200, 255]
+  for (const led of rightColumnLeds) colors[led] = [0, 200, 255]
 
   return (
     <div className="flex flex-col items-center gap-6">
       <KeyboardView colors={colors} />
+      <Card className="w-full max-w-xl">
+        <CardContent>
+          <LayoutVariantSelect />
+        </CardContent>
+      </Card>
       <RightColumnCard />
     </div>
   )

@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { ArrowLeft, ArrowRight, Paintbrush, Sparkles, Usb } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { LED_SLOTS, RIGHT_COLUMN_LEDS, RIGHT_COLUMN_PRESETS } from '@shared/layout'
+import { LED_SLOTS, RIGHT_COLUMN_PRESETS } from '@shared/layout'
 import type { RGB } from '@shared/types'
 import { KeyboardView } from '@/components/keyboard-view'
+import { LayoutVariantSelect } from '@/components/layout-variant-select'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -19,9 +20,9 @@ const FEATURES = [
   { id: 'native', icon: Usb },
 ]
 
-function previewColors(): RGB[] {
+function previewColors(rightColumnLeds: number[]): RGB[] {
   const colors: RGB[] = Array.from({ length: LED_SLOTS }, () => [40, 40, 48])
-  for (const led of RIGHT_COLUMN_LEDS) colors[led] = [0, 200, 255]
+  for (const led of rightColumnLeds) colors[led] = [0, 200, 255]
   return colors
 }
 
@@ -49,7 +50,7 @@ function Welcome() {
 
 function KeyboardType() {
   const { t } = useTranslation()
-  const { rightColumn, setRightColumn } = useLayout()
+  const { rightColumn, setRightColumn, rightColumnLeds } = useLayout()
   const selected = RIGHT_COLUMN_PRESETS.findIndex((p) => p.order.join() === rightColumn.join())
 
   return (
@@ -57,6 +58,9 @@ function KeyboardType() {
       <div className="flex flex-col gap-3 text-center">
         <h1 className="text-3xl font-semibold tracking-tight">{t('onboarding.keyboardType.title')}</h1>
         <p className="text-muted-foreground mx-auto max-w-md">{t('onboarding.keyboardType.description')}</p>
+      </div>
+      <div className="w-full max-w-sm">
+        <LayoutVariantSelect />
       </div>
       <div className="flex w-full max-w-sm flex-col gap-2">
         <Label>{t('onboarding.keyboardType.label')}</Label>
@@ -76,7 +80,7 @@ function KeyboardType() {
           </SelectContent>
         </Select>
       </div>
-      <KeyboardView colors={previewColors()} />
+      <KeyboardView colors={previewColors(rightColumnLeds)} />
       <p className="text-muted-foreground text-xs">{t('onboarding.keyboardType.later')}</p>
     </div>
   )
