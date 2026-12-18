@@ -290,6 +290,8 @@
     },
     "app": {
       "title": "App",
+      "openAtLogin": "Open at login",
+      "openAtLoginDescription": "Starts in the menu bar.",
       "running": "En cours d'exécution",
       "runningDescription": "Désactivez pour mettre en pause l'éclairage et les macros de l'app. Le clavier affiche son propre effet enregistré jusqu'à la réactivation.",
       "close": "À la fermeture de la fenêtre",

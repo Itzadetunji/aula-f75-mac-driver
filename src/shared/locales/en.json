@@ -290,6 +290,8 @@
     },
     "app": {
       "title": "App",
+      "openAtLogin": "Open at login",
+      "openAtLoginDescription": "Starts in the menu bar.",
       "running": "Running",
       "runningDescription": "Turn off to pause the app's lighting and macros. The keyboard shows its own saved effect until you turn it back on.",
       "close": "When you close the window",

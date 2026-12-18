@@ -290,6 +290,8 @@
     },
     "app": {
       "title": "App",
+      "openAtLogin": "Open at login",
+      "openAtLoginDescription": "Starts in the menu bar.",
       "running": "En ejecución",
       "runningDescription": "Desactívalo para pausar la iluminación y las macros de la app. El teclado muestra su propio efecto guardado hasta que lo vuelvas a activar.",
       "close": "Al cerrar la ventana",
