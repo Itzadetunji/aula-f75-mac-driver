@@ -36,6 +36,17 @@ final class HIDKeyboard {
     private(set) var device: IOHIDDevice?
     private(set) var dongle: IOHIDDevice?
     var onChange: ((Transport?) -> Void)?
+    /// Input from the cable interface while it is seized (see `exclusive`).
+    var onInput: ((IOHIDValue) -> Void)?
+
+    /// Seize the cable interface so its input (the knob) reaches only the helper. Kept across reconnects.
+    var exclusive = false {
+        didSet {
+            guard exclusive != oldValue, let device else { return }
+            IOHIDDeviceClose(device, IOOptionBits(kIOHIDOptionsTypeNone))
+            open(device)
+        }
+    }
 
     /// The cable wins when both are present: it supports everything.
     var transport: Transport? {
@@ -82,9 +93,10 @@ final class HIDKeyboard {
         let before = transport
         if let config, config !== device {
             device = config
-            IOHIDDeviceOpen(config, IOOptionBits(kIOHIDOptionsTypeNone))
+            open(config)
         } else if config == nil {
             device = nil
+            isSeized = false
         }
         if let radio, radio !== dongle {
             dongle = radio
@@ -95,6 +107,20 @@ final class HIDKeyboard {
         if before != transport {
             onChange?(transport)
         }
+    }
+
+    /// Whether the cable interface is currently seized.
+    private(set) var isSeized = false
+
+    private func open(_ dev: IOHIDDevice) {
+        isSeized = exclusive && IOHIDDeviceOpen(dev, IOOptionBits(kIOHIDOptionsTypeSeizeDevice)) == kIOReturnSuccess
+        // Not asked to seize, or something else (e.g. Karabiner-Elements) holds it: stay usable for lighting.
+        if !isSeized { IOHIDDeviceOpen(dev, IOOptionBits(kIOHIDOptionsTypeNone)) }
+        let context = Unmanaged.passUnretained(self).toOpaque()
+        IOHIDDeviceRegisterInputValueCallback(dev, isSeized ? { ctx, _, _, value in
+            guard let ctx else { return }
+            Unmanaged<HIDKeyboard>.fromOpaque(ctx).takeUnretainedValue().onInput?(value)
+        } : nil, isSeized ? context : nil)
     }
 
     var info: [String: Any]? {

@@ -1,7 +1,8 @@
-import { Command, Lightbulb, Microscope, Pause, Play, ScanSearch, Settings } from 'lucide-react'
+import { Command, Disc3, Lightbulb, Microscope, Pause, Play, ScanSearch, Settings } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { DeviceStatus } from '@shared/types'
+import { KnobPage } from '@/components/knob-page'
 import { LayoutPage } from '@/components/led-check-page'
 import { LightingPage } from '@/components/lighting-page'
 import { MacrosPage } from '@/components/macros-page'
@@ -66,6 +67,9 @@ export function App() {
           <TabsTrigger value="macros">
             <Command /> {t('app.tabs.macros')}
           </TabsTrigger>
+          <TabsTrigger value="knob">
+            <Disc3 /> {t('app.tabs.knob')}
+          </TabsTrigger>
           <TabsTrigger value="led-check">
             <ScanSearch /> {t('app.tabs.layout')}
           </TabsTrigger>
@@ -117,6 +121,9 @@ export function App() {
           </TabsContent>
           <TabsContent value="macros">
             <MacrosPage />
+          </TabsContent>
+          <TabsContent value="knob">
+            <KnobPage status={status} />
           </TabsContent>
           <TabsContent value="led-check">
             <Locked locked={!running}>

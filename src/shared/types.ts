@@ -1,4 +1,5 @@
 import { DEFAULT_RIGHT_COLUMN, type RightColumn } from './layout'
+import { DEFAULT_KNOB, type KnobSettings } from './knob'
 import type { Macro } from './macros'
 
 export type RGB = [number, number, number]
@@ -18,6 +19,7 @@ export interface Preferences {
   running: boolean
   /** Keep the display awake while Music streams, since capture stops when it sleeps. */
   keepAwakeForMusic: boolean
+  knob: KnobSettings
 }
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -28,6 +30,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   closeAction: 'menubar',
   running: true,
   keepAwakeForMusic: true,
+  knob: DEFAULT_KNOB,
 }
 
 /** Macro id -> translation key of the reason it couldn't be registered. */
@@ -67,6 +70,8 @@ export interface DeviceStatus {
   modelId: number | null
   modelName: string | null
   error: string | null
+  /** A custom knob mapping is set, but another app holds the knob's interface. */
+  knobBlocked: boolean
 }
 
 export interface F75Api {
